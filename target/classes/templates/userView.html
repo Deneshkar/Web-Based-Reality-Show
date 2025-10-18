@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>User Management (Admin)</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6a11cb;
+            --secondary: #2575fc;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --accent: #ff4d94;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+        }
+
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            background: linear-gradient(to right, #ff4d94, #6a11cb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            color: white;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0,0,0,0.25); }
+
+        .form-label { font-weight: 600; }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-primary:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(106,17,203,0.4); }
+
+        .btn-success {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-success:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(0,176,155,0.4); }
+
+        .btn-danger {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-danger:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(255,65,108,0.35); }
+
+        .table { color: #f0f0f0; }
+        .table thead.table-dark { background: rgba(0,0,0,0.6) !important; }
+        .table-bordered { border-color: rgba(255,255,255,0.15) !important; }
+
+        .user-photo { width: 50px; height: 50px; object-fit: cover; border-radius: 50%; }
+
+        .modal-content { background: rgba(26, 26, 46, 0.95); color: #fff; border-radius: 12px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+</head>
+<body>
+<div class="container py-5">
+    <div class="mb-3">
+        <a th:href="@{/dashboardU}" class="btn btn-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back
+        </a>
+    </div>
+    <h2 class="text-center">User Management</h2>
+
+    <!-- Search Form -->
+    <form th:action="@{/userSearch}" method="get" class="card p-4 mb-4 shadow-sm">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-10">
+                <label for="keyword" class="form-label">Search</label>
+                <input id="keyword" class="form-control" type="search" placeholder="Search by name, email, or phone"
+                       name="keyword" th:value="${searchKeyword}">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-primary w-100" type="submit"><i class="fas fa-search me-2"></i>Search</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Users Table -->
+    <div class="card p-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">All Registered Users</h5>
+        </div>
+        <div>
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>Photo</th>
+                    <th>User ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Address</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${userList}">
+                    <td>
+                        <img th:src="@{/user/photo/{id}(id=${u.userId})}" class="user-photo" alt="User Photo">
+                    </td>
+                    <td th:text="${u.userId}">USR000001</td>
+                    <td th:text="${u.username}">Username</td>
+                    <td th:text="${u.email}">user@mail.com</td>
+                    <td th:text="${u.phoneNumber}">1234567890</td>
+                    <td th:text="${u.address}">City, Country</td>
+                    <td>
+                        <form th:action="@{/userDelete/{id}(id=${u.userId})}" method="post" class="d-inline">
+                            <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this user?')">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(userList)}">
+                    <td colspan="7" class="text-center text-muted">No users found.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

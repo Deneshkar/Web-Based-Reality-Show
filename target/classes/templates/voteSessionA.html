@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Voting Sessions (Admin)</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6a11cb;
+            --secondary: #2575fc;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --accent: #ff4d94;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+        }
+
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            background: linear-gradient(to right, #ff4d94, #6a11cb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            color: white;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0,0,0,0.25); }
+
+        .form-label { font-weight: 600; }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-primary:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(106,17,203,0.4); }
+
+        .btn-success {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-success:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(0,176,155,0.4); }
+
+        .btn-danger {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-danger:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(255,65,108,0.35); }
+
+        .table { color: #f0f0f0; }
+        .table thead.table-dark { background: rgba(0,0,0,0.6) !important; }
+        .table-bordered { border-color: rgba(255,255,255,0.15) !important; }
+
+        .modal-content { background: rgba(26, 26, 46, 0.95); color: #fff; border-radius: 12px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+<div class="container py-5">
+    <div class="mb-3">
+        <a href="http://localhost:8080/admin/dashboard" class="btn btn-primary">
+            <i class="fas fa-arrow-left me-2"></i>Back
+        </a>
+    </div>
+    <h2 class="text-center">Voting Session Management</h2>
+
+    <!-- Server-side alerts -->
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+
+    <!-- Alerts for Add Session Validation -->
+    <div id="add-session-alert" class="alert alert-danger d-none" role="alert"></div>
+
+    <!-- Add Session -->
+    <form th:action="@{/session/add}" th:object="${newSession}" method="post" class="card p-4 mb-4 shadow-sm">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Episode</label>
+                <select th:field="*{show.episodeId}" class="form-select" required>
+                    <option th:each="ep : ${episodeList}"
+                            th:value="${ep.episodeId}"
+                            th:text="${ep.episodeId} + ' - ' + ${ep.showTitle}">
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Start Time</label>
+                <input th:field="*{startTime}" type="datetime-local" class="form-control" required
+                       placeholder="Select start date/time">
+                <div class="invalid-feedback" id="startTime-feedback">Start date should be in present or future.</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">End Time</label>
+                <input th:field="*{endTime}" type="datetime-local" class="form-control" required
+                       placeholder="Select end date/time">
+                <div class="invalid-feedback" id="endTime-feedback">End date should be in present or future.</div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Max Votes/User</label>
+                <input th:field="*{maxVotesPerUser}" type="number" min="1" class="form-control" required>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-success w-100"><i class="fas fa-plus me-1"></i>Add</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Sessions Table -->
+    <table class="table table-bordered table-hover shadow-sm">
+        <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Episode</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th>Votes/User</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${sessionList}">
+            <td th:text="${s.sessionId}"></td>
+            <td th:text="${s.show.showTitle}"></td>
+            <td th:text="${#temporals.format(s.startTime, 'yyyy-MM-dd HH:mm')}"></td>
+            <td th:text="${#temporals.format(s.endTime, 'yyyy-MM-dd HH:mm')}"></td>
+            <td th:text="${s.status}"></td>
+            <td th:text="${s.active ? 'Yes' : 'No'}"></td>
+            <td th:text="${s.maxVotesPerUser}"></td>
+            <td>
+                <!-- Edit + Delete buttons as before -->
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-bs-toggle="modal"
+                        th:data-bs-target="'#editModal-' + ${s.sessionId}">
+                    <i class="fas fa-edit me-1"></i>Edit
+                </button>
+                <form th:action="@{/session/delete/{id}(id=${s.sessionId})}" method="post" class="d-inline">
+                    <button class="btn btn-sm btn-danger"><i class="fas fa-trash me-1"></i>Delete</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Edit Session Modal (same as before but with status + time fix) -->
+<div th:each="s : ${sessionList}" th:id="'editModal-' + ${s.sessionId}" class="modal fade" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form th:action="@{/session/update}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Session (<span th:text="${s.sessionId}"></span>)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="sessionId" th:value="${s.sessionId}"/>
+
+                    <div class="mb-3">
+                        <label class="form-label">Episode</label>
+                        <select name="show.episodeId" class="form-select" required>
+                            <option th:each="ep : ${episodeList}"
+                                    th:value="${ep.episodeId}"
+                                    th:text="${ep.episodeId} + ' - ' + ${ep.showTitle}"
+                                    th:selected="${ep.episodeId == s.show.episodeId}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Start Time</label>
+                        <input type="datetime-local" name="startTime" class="form-control"
+                               th:value="${#temporals.format(s.startTime, 'yyyy-MM-dd''T''HH:mm')}"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">End Time</label>
+                        <input type="datetime-local" name="endTime" class="form-control"
+                               th:value="${#temporals.format(s.endTime, 'yyyy-MM-dd''T''HH:mm')}"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Max Votes/User</label>
+                        <input type="number" name="maxVotesPerUser" class="form-control" min="1"
+                               th:value="${s.maxVotesPerUser}"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <input type="text" name="status" class="form-control" th:value="${s.status}" readonly/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Active</label>
+                        <select name="active" class="form-select">
+                            <option th:value="true" th:selected="${s.active}">Yes</option>
+                            <option th:value="false" th:selected="${!s.active}">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i>Save Changes</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const pad = n => String(n).padStart(2, '0');
+        const toLocalDatetimeValue = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const parseLocalDateTime = (val) => {
+            if (!val) return null;
+            const [date, time] = val.split('T');
+            if (!date || !time) return null;
+            const [y, m, da] = date.split('-').map(Number);
+            const [h, mi] = time.split(':').map(Number);
+            return new Date(y, (m||1)-1, da||1, h||0, mi||0, 0, 0);
+        };
+
+        const form = document.querySelector('form[action="/session/add"]') || document.querySelector('form[th\\:action="@{/session/add}"]');
+        if (!form) return;
+
+        const startInput = form.querySelector('input[name="startTime"]') || document.getElementById('startTime');
+        const endInput = form.querySelector('input[name="endTime"]') || document.getElementById('endTime');
+        const alertBox = document.getElementById('add-session-alert');
+        const startFb = document.getElementById('startTime-feedback');
+        const endFb = document.getElementById('endTime-feedback');
+
+        const setStartMinNow = () => {
+            if (!startInput) return;
+            const now = new Date();
+            startInput.min = toLocalDatetimeValue(now);
+        };
+
+        const clearAlert = () => {
+            if (!alertBox) return;
+            alertBox.classList.add('d-none');
+            alertBox.textContent = '';
+        };
+
+        const showAlert = (msg) => {
+            if (!alertBox) return;
+            alertBox.textContent = msg;
+            alertBox.classList.remove('d-none');
+        };
+
+        const validateFields = () => {
+            let ok = true;
+            clearAlert();
+
+            const startVal = startInput?.value;
+            const endVal = endInput?.value;
+            const now = new Date();
+            const start = parseLocalDateTime(startVal);
+            const end = parseLocalDateTime(endVal);
+
+            // Required checks
+            if (!startVal || !endVal) {
+                showAlert('Select dates to add voting session.');
+                if (!startVal && startInput) {
+                    startInput.classList.add('is-invalid');
+                    if (startFb) startFb.textContent = 'Please select start date/time.';
+                }
+                if (!endVal && endInput) {
+                    endInput.classList.add('is-invalid');
+                    if (endFb) endFb.textContent = 'Please select end date/time.';
+                }
+                ok = false;
+            }
+
+            // Start not in the past
+            if (start && start < now) {
+                startInput.classList.add('is-invalid');
+                if (startFb) startFb.textContent = 'Start date should be in present or future.';
+                ok = false;
+            }
+
+            // End not before start
+            if (start && end && end < start) {
+                endInput.classList.add('is-invalid');
+                if (endFb) endFb.textContent = 'End time must be after start time.';
+                showAlert('End time must be after start time.');
+                ok = false;
+            }
+
+            // End not in the past
+            if (end && end < now) {
+                endInput.classList.add('is-invalid');
+                if (endFb) endFb.textContent = 'End date should be in present or future.';
+                ok = false;
+            }
+
+            return ok;
+        };
+
+        // Clear invalid state on input and keep min up-to-date
+        [startInput, endInput].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', () => {
+                el.classList.remove('is-invalid');
+                clearAlert();
+            });
+            el.addEventListener('focus', setStartMinNow);
+        });
+
+        // Initialize min for start on load
+        setStartMinNow();
+
+        form.addEventListener('submit', (e) => {
+            const ok = validateFields();
+            if (!ok) {
+                e.preventDefault();
+                e.stopPropagation();
+                form.classList.add('was-validated');
+            }
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Feedback Management (Admin)</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6a11cb;
+            --secondary: #2575fc;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --accent: #ff4d94;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+        }
+
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            background: linear-gradient(to right, #ff4d94, #6a11cb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            color: white;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(0,0,0,0.25); }
+
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-primary:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(106,17,203,0.4); }
+
+        .btn-danger {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .btn-danger:hover { transform: scale(1.04); box-shadow: 0 5px 15px rgba(255,65,108,0.35); }
+
+        .table { color: #f0f0f0; }
+        .table thead.table-dark { background: rgba(0,0,0,0.6) !important; }
+        .table-bordered { border-color: rgba(255,255,255,0.15) !important; }
+
+        .star { color: gold; font-size: 1.1rem; }
+        .star-empty { color: #999; font-size: 1.1rem; }
+
+        .alert-info { background: rgba(37, 117, 252, 0.15); color: #dce8ff; border: 1px solid rgba(255,255,255,0.15); }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+<div class="container py-5">
+    <div class="mb-3">
+        <a href="/admin/dashboard" class="btn btn-primary"><i class="fas fa-arrow-left me-2"></i>Back</a>
+    </div>
+
+    <h2 class="text-center">All Feedback</h2>
+
+    <div class="alert alert-info mb-4" role="alert" th:if="${averageRating > 0}">
+        <strong>Average Rating (All Users):</strong>
+        <span th:text="${#numbers.formatDecimal(averageRating,1,1)}"></span> / 5
+        <span class="ms-2">
+            <span th:each="i : ${#numbers.sequence(1,5)}"
+                  th:classappend="${i <= averageRating} ? 'star' : 'star-empty'">&#9733;</span>
+        </span>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Feedback List</h5>
+        </div>
+        <div>
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>User</th>
+                    <th>Message</th>
+                    <th>Rating</th>
+                    <th>Submitted At</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${feedbackList}">
+                    <td th:text="${f.user.username + ' (' + f.user.email + ')'}"></td>
+                    <td th:text="${f.message}"></td>
+                    <td>
+                        <span th:if="${f.rating != null}">
+                            <span th:each="i : ${#numbers.sequence(1,5)}"
+                                  th:classappend="${i <= f.rating} ? 'star' : 'star-empty'">&#9733;</span>
+                        </span>
+                        <span th:if="${f.rating == null}">N/A</span>
+                    </td>
+                    <td th:text="${#temporals.format(f.submittedAt,'yyyy-MM-dd HH:mm')}"></td>
+                    <td>
+                        <form th:action="@{/admin/feedback/delete/{id}(id=${f.feedbackId})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash me-1"></i>Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${feedbackList == null or feedbackList.isEmpty()}">
+                    <td colspan="5" class="text-center text-muted">No feedback available.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
